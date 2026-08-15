@@ -1,5 +1,4 @@
 #include "raylib.h"
-#include <cstdint>
 
 const int WindowWidth = 800;
 const int WindowHeight = 450;
@@ -75,6 +74,15 @@ void PlayerMovement(Player& player, float dt){
 
 }
 
+void PlayerEnemyOverlap(const Player& player, Enemy& enemy){
+
+    bool Overlapping =
+        player.PositionX < enemy.PositionX + enemy.Width&&
+        player.PositionX + player.Width < enemy.PositionX&&
+        player.PositionY < enemy.PositionY + enemy.Height&&
+        player.PositionY + player.Height < enemy.PositionY;
+}
+
 int main(){
 
 
@@ -92,6 +100,7 @@ int main(){
             float dt = GetFrameTime();
 
             PlayerMovement(player, dt);
+
 
             BeginDrawing();
             ClearBackground(BLACK);
