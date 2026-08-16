@@ -13,6 +13,7 @@ struct Player{
     int BaseHP = 100;
     int HPUpgrades = 0;
     float Speed = 400.0;
+    Color DefaultPcolor = BLUE;
 };
 
 struct Enemy{
@@ -35,6 +36,15 @@ struct UI{
     float PlayerHPPositionY = 0;
     float PlayerHPTextSize = 30;
     Color PlayerHPTextColor = WHITE;
+    Color PlayerHitColor = WHITE;
+};
+
+struct Damage{
+    bool DamageTaken = false;
+    int BaseDamage = 1;
+    int CollisionDamage = 5;
+    int DamageCounter = 0;
+    int TotalDamage = 0;
 };
 
 
@@ -74,13 +84,15 @@ void PlayerMovement(Player& player, float dt){
 
 }
 
-void PlayerEnemyOverlap(const Player& player, Enemy& enemy){
+bool PlayerEnemyOverlap(const Player& player, const Enemy& enemy){
 
     bool Overlapping =
         player.PositionX < enemy.PositionX + enemy.Width&&
-        player.PositionX + player.Width < enemy.PositionX&&
+        player.PositionX + player.Width > enemy.PositionX&&
         player.PositionY < enemy.PositionY + enemy.Height&&
-        player.PositionY + player.Height < enemy.PositionY;
+        player.PositionY + player.Height > enemy.PositionY;
+
+    return Overlapping;
 }
 
 int main(){
@@ -91,16 +103,32 @@ int main(){
 
     Player player;
     Enemy enemy;
+    Damage Damage;
     UI ui;
     int PlayerHealth = player.BaseHP + player.HPUpgrades;
     int EnemyHealth = enemy.BaseHP + enemy.HPUpgrades;
+    bool Overlapping;
 
         while (!WindowShouldClose()){
 
             float dt = GetFrameTime();
-
             PlayerMovement(player, dt);
 
+            if (PlayerEnemyOverlap(player, enemy)){
+                player.Pcolor = ui.PlayerHitColor;
+                Damage.TotalDamage = Damage.CollisionDamage;
+
+                if (!Damage.DamageTaken){
+                    PlayerHealth = PlayerHealth - Damage.TotalDamage;
+                    Damage.DamageTaken = true;
+                }
+
+            }
+            else {
+                player.Pcolor = player.DefaultPcolor;
+                Damage.DamageTaken = false;
+
+            }
 
             BeginDrawing();
             ClearBackground(BLACK);
@@ -108,6 +136,7 @@ int main(){
             DrawText(TextFormat("%i", PlayerHealth), ui.PlayerHPPositionX, ui.PlayerHPPositionY, ui.PlayerHPTextSize, ui.PlayerHPTextColor);
             DrawText(TextFormat("%i", EnemyHealth), ui.EnemyHPPositionX, ui.EnemyHPPositionY, ui.EnemyHPTextSize, ui.EnemyHPTextColor);
             DrawRectangle(enemy.PositionX, enemy.PositionY, enemy.Width, enemy.Height, enemy.Pcolor);
+
 
 
             EndDrawing();
