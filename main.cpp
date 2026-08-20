@@ -3,12 +3,19 @@
 const int WindowWidth = 800;
 const int WindowHeight = 450;
 
-struct DeathUI{
+struct EndScreenUI{
     Color DeathTextColor = RED;
     float DeathTextX = 200;
     float DeathTextY = 200;
     float DeathFont = 40;
     const char* DeathText = "YOU DIED!";
+    const char* WinningText = "YOU WIN!";
+    Color WinningTextColor = BLUE;
+    Color RestartTextColor = WHITE;
+    const char* RestartText = "Press R to Restart";
+    float RestartTextX = 400;
+    float RestartTextY = 400;
+    float RestartFont = 20;
 };
 
 struct Player{
@@ -21,6 +28,8 @@ struct Player{
     int HPUpgrades = 0;
     float Speed = 400.0;
     Color DefaultPcolor = BLUE;
+    float PlayerDamageCooldown = 0;
+    float PlayerDamageDuration = 2;
 };
 
 struct Enemy{
@@ -48,7 +57,7 @@ struct UI{
 
 struct Damage{
     bool DamageTaken = false;
-    int BaseDamage = 1;
+    int BaseDamage = 50;
     int CollisionDamage = 100;
     int DamageCounter = 0;
     int TotalDamage = 0;
@@ -90,8 +99,9 @@ void PlayerMovement(Player& player, float dt){
     if (player.PositionY <=0){
         player.PositionY = 0;
     }
-
 }
+
+
 
 bool PlayerEnemyOverlap(const Player& player, const Enemy& enemy){
 
@@ -104,14 +114,24 @@ bool PlayerEnemyOverlap(const Player& player, const Enemy& enemy){
     return Overlapping;
 }
 
-bool ApplyDamage(int& Health, int DamageAmount){
+void ApplyDamage(int& Health, int DamageAmount, bool& IsDead){
 
     Health = Health - DamageAmount;
-    bool IsDead = Health <= 0;
 
-    return IsDead;
+
+    IsDead = Health <= 0;
 
 };
+
+void PlayerCombat(int& EnemyHealth, int& Damage, bool& IsDead, bool& EnemyKilled, float& PlayerDamageCooldown, Player& player){
+
+        if (IsKeyPressed(KEY_SPACE)&& PlayerDamageCooldown <= 0){
+
+            ApplyDamage(EnemyHealth, Damage, EnemyKilled);
+            PlayerDamageCooldown = player.PlayerDamageDuration;
+        }
+}
+
 
 int main(){
 
@@ -122,21 +142,42 @@ int main(){
     Player player;
     Enemy enemy;
     Damage Damage;
-    DeathUI DeathUI;
+    EndScreenUI EndScreenUI;
     UI ui;
     int PlayerHealth = player.BaseHP + player.HPUpgrades;
     int EnemyHealth = enemy.BaseHP + enemy.HPUpgrades;
     bool Overlapping;
     bool IsDead = false;
     bool DamageTaken;
+    bool EnemyKilled = false;
 
 
         while (!WindowShouldClose()){
 
         if(IsDead){
+
+            if(IsKeyPressed(KEY_R)){
+                IsDead = false;
+                PlayerHealth = player.BaseHP + player.HPUpgrades;
+            }
+
             BeginDrawing();
             ClearBackground(BLACK);
-            DrawText(DeathUI.DeathText, DeathUI.DeathTextX, DeathUI.DeathTextX, DeathUI.DeathFont, DeathUI.DeathTextColor);
+            DrawText(EndScreenUI.DeathText, EndScreenUI.DeathTextX, EndScreenUI.DeathTextX, EndScreenUI.DeathFont, EndScreenUI.DeathTextColor);
+            DrawText(EndScreenUI.RestartText, EndScreenUI.RestartTextX, EndScreenUI.DeathTextY, EndScreenUI.RestartFont, EndScreenUI.RestartTextColor);
+            EndDrawing();
+        }
+        else if(EnemyKilled){
+
+            if(IsKeyPressed(KEY_R)){
+                EnemyKilled = false;
+                EnemyHealth = enemy.BaseHP + enemy.HPUpgrades;
+            }
+
+            BeginDrawing();
+            ClearBackground(BLACK);
+            DrawText(EndScreenUI.WinningText, EndScreenUI.DeathTextX, EndScreenUI.DeathTextX, EndScreenUI.DeathFont, EndScreenUI.WinningTextColor);
+             DrawText(EndScreenUI.RestartText, EndScreenUI.RestartTextX, EndScreenUI.DeathTextY, EndScreenUI.RestartFont, EndScreenUI.RestartTextColor);
             EndDrawing();
         }
         else{
@@ -144,15 +185,17 @@ int main(){
             float dt = GetFrameTime();
             PlayerMovement(player, dt);
 
+            PlayerCombat(EnemyHealth, Damage.BaseDamage, IsDead, EnemyKilled, player.PlayerDamageCooldown, player);
+            player.PlayerDamageCooldown = player.PlayerDamageCooldown - dt;
+
             if (Damage.DamageCooldown > 0) {
                 Damage.DamageCooldown = Damage.DamageCooldown - dt;
             }
 
             if (PlayerEnemyOverlap(player, enemy)&& Damage.DamageCooldown <= 0){
                 player.Pcolor = ui.PlayerHitColor;
-                ApplyDamage(PlayerHealth, Damage.CollisionDamage);
+                ApplyDamage(PlayerHealth, Damage.CollisionDamage, IsDead);
                 Damage.DamageCooldown = Damage.DamageCooldownDuration;
-                IsDead = ApplyDamage(PlayerHealth, Damage.CollisionDamage);
             }
             else {
                 player.Pcolor = player.DefaultPcolor;
